@@ -65,7 +65,7 @@ class JobGruel(gruel.Gruel):
                 if listing.company.id == self.board.company.id
             ]
             if existing_listings
-            else db._get_listings(f"listings.company_id = {self.board.company.id}")
+            else db.get_listings(f"listings.company_id = {self.board.company.id}")
         )
         db.close()
         self.existing_listings = listings
@@ -232,9 +232,9 @@ class BambooGruel(JobGruel):
     def parse_item(self, item: dict[str, Any]) -> models.Listing | None:
         listing = self.new_listing()
         listing.url = f"{self.board.url}/{item['id']}"
-        city = item["location"].get("city", "")
-        state = item["location"].get("state", "")
-        remote = "Remote" if item["isRemote"] else ""
+        city: str = item["location"].get("city", "")
+        state: str = item["location"].get("state", "")
+        remote: str = "Remote" if item["isRemote"] else ""
         listing.location = ", ".join(
             detail for detail in [remote, city, state] if detail
         )

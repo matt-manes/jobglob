@@ -17,7 +17,7 @@ class JobBased(Databased):
     def __init__(self, dbpath: Pathish = config.db_path, *args: Any, **kwargs: Any):
         super().__init__(dbpath, *args, log_dir=config.logs_dir, **kwargs)
 
-    def _get_listings(
+    def get_listings(
         self, where: str = "1 = 1", order_by: str | None = None
     ) -> list[models.Listing]:
         """Returns `model.Listing` objects satisfying the given `where` clause."""
@@ -109,7 +109,7 @@ class JobBased(Databased):
 
     def get_applications(self) -> list[models.Application]:
         """Returns a list of `models.Application` objects from the database."""
-        applied_listings = self._get_listings(
+        applied_listings = self.get_listings(
             "listing_id IN (SELECT listing_id FROM applications)", "listing_id"
         )
         return [
@@ -188,15 +188,15 @@ class JobBased(Databased):
 
     def get_dead_listings(self) -> list[models.Listing]:
         """Returns a list of dead listings from the database."""
-        return self._get_listings("alive = 0")
+        return self.get_listings("alive = 0")
 
     def get_inactive_boards(self) -> list[models.Board]:
         """Returns a list of boards that have been deactivated (no longer scraped)."""
         return [board for board in self.get_boards() if not board.active]
 
-    def get_listings(self) -> list[models.Listing]:
+    def get_all_listings(self) -> list[models.Listing]:
         """Returns a list of `models.Listing` objects from the database."""
-        return self._get_listings()
+        return self.get_listings()
 
     def get_live_applications(self) -> list[models.Application]:
         """Returns a list of applied for positions where the listing is still up."""
@@ -204,23 +204,23 @@ class JobBased(Databased):
 
     def get_live_listings(self) -> list[models.Listing]:
         """Returns a list of job listings that are still up."""
-        return self._get_listings("alive = 1")
+        return self.get_listings("alive = 1")
 
     def get_pinned_dead_listings(self) -> list[models.Listing]:
         """Returns a list of pinned listings that have been taken down."""
-        return self._get_listings(
+        return self.get_listings(
             "alive = 0 AND listing_id IN (SELECT listing_id FROM pinned_listings)"
         )
 
     def get_pinned_listings(self) -> list[models.Listing]:
         """Returns a list of pinned listings."""
-        return self._get_listings(
+        return self.get_listings(
             "listing_id IN (SELECT listing_id FROM pinned_listings)"
         )
 
     def get_pinned_live_listings(self) -> list[models.Listing]:
         """Returns a list of pinned listings that are still up."""
-        return self._get_listings(
+        return self.get_listings(
             "alive = 1 AND listing_id IN (SELECT listing_id FROM pinned_listings)"
         )
 
@@ -236,13 +236,13 @@ class JobBased(Databased):
 
     def get_unseen_listings(self) -> list[models.Listing]:
         """Returns listings that haven't been viewed."""
-        return self._get_listings(
+        return self.get_listings(
             "listing_id NOT IN (SELECT listing_id FROM seen_listings)"
         )
 
     def get_unseen_live_listings(self) -> list[models.Listing]:
         """Returns listings that haven't been viewed and are still up."""
-        return self._get_listings(
+        return self.get_listings(
             "alive = 1 AND listing_id NOT IN (SELECT listing_id FROM seen_listings)"
         )
 

@@ -129,7 +129,7 @@ class JobGlob(Brewer):
     def print_new_listings(self):
         """Print listings added to the database since the start of the last scrape."""
         with JobBased() as db:
-            new_listings = db._get_listings(
+            new_listings = db.get_listings(
                 where=f"listings.date_added >= '{self.start_time}'"
             )
             num_new_listings = len(new_listings)
@@ -209,7 +209,7 @@ class JobGlob(Brewer):
     @override
     def scrape(self) -> list[Any]:
         with JobBased() as db:
-            listings = db.get_listings()
+            listings = db.get_all_listings()
 
         def execute(scraper: Type[jobgruel.JobGruel], kwargs: dict[str, Any]):
             scraper(listings, **kwargs).scrape()

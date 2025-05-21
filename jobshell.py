@@ -71,7 +71,7 @@ class JobShell(DBShell):
                 )
             )
             if args.applied:
-                listing = db._get_listings(f"url = '{args.url}'")[0]
+                listing = db.get_listings(f"url = '{args.url}'")[0]
                 db.add_application(listing.id)
 
     @argshell.with_parser(shellparsers.get_add_board_parser)
