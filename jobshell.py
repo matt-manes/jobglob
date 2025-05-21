@@ -169,6 +169,7 @@ class JobShell(DBShell):
         else:
             start = datetime.now() - timedelta(seconds=2)
             scraper = class_(board=board)
+            scraper.show_parse_items_prog_bar = True
             scraper.scrape()
             print(logglob.load_log(scraper.board.company.name).filter_dates(start))
 
