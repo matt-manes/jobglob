@@ -4,7 +4,6 @@ from typing_extensions import override
 
 root = Pathier(__file__).parent
 (root.parent).add_to_PATH()
-from typing import Any
 
 from bs4 import Tag
 

@@ -244,7 +244,7 @@ class JobShell(DBShell):
             for scraper in args.scrapers:
                 try:
                     where = f"board_id = {int(scraper)}"
-                except Exception as e:
+                except Exception:
                     company = db.get_company_from_name(helpers.stem_to_name(scraper))
                     assert company
                     where = f"company_id = {company.id}"

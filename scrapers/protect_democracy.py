@@ -1,4 +1,3 @@
-import gruel
 from bs4 import Tag
 from pathier import Pathier
 from typing_extensions import override

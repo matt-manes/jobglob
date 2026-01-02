@@ -1,5 +1,3 @@
-from typing import Any
-
 from pathier import Pathier
 from typing_extensions import override
 

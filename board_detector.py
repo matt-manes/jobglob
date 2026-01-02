@@ -1,5 +1,5 @@
+from collections.abc import Callable
 from string import ascii_letters, digits
-from typing import Callable
 
 import quickpool
 import requests
@@ -124,7 +124,7 @@ class BoardDetector:
                 ):
                     # ashby returns a 200 even if the company doesn't exist with them
                     valid_urls.append(url)
-            except Exception as e:
+            except Exception:
                 ...
         # Some are case sensitive and some aren't (seems like mostly lever.co)
         # Return just a lower case url if the only results are the same two urls except for case
@@ -157,7 +157,7 @@ class BoardDetector:
         """Make a request to `url` and scrape the page for links containing the substrings in `self.boards`."""
         try:
             response = self.request(url)
-        except Exception as e:
+        except Exception:
             return []
         linkscraper = LinkScraper(response.text, url)
         linkscraper.scrape_page()
@@ -177,7 +177,7 @@ class BoardDetector:
         def try_page(url: str) -> requests.Response | None:
             try:
                 return self.request(url)
-            except Exception as e:
+            except Exception:
                 return None
 
         results = quickpool.ThreadPool(
@@ -195,7 +195,7 @@ class BoardDetector:
         Returns a list of any matching urls."""
         try:
             linkscraper = LinkScraper(self.request(url).text, url)
-        except Exception as e:
+        except Exception:
             return []
         linkscraper.scrape_page()
         terms = [

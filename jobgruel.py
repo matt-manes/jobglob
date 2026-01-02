@@ -1,11 +1,12 @@
 import json
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from functools import cached_property
 
 import gruel
 from bs4 import ResultSet, Tag
 from pathier import Pathier
-from typing_extensions import Any, Callable, Sequence, override
+from typing_extensions import Any, override
 
 import helpers
 import models

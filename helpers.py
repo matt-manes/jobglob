@@ -1,9 +1,5 @@
 import os
-from datetime import datetime
-from typing import Generator
 
-import loggi
-import loggi.models
 from pathier import Pathier
 
 import board_detector

@@ -3,7 +3,7 @@ from dataclasses import asdict, dataclass
 
 import dacite
 from pathier import Pathier, Pathish
-from typing_extensions import Optional, Self
+from typing_extensions import Self
 
 
 @dataclass

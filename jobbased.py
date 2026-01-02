@@ -176,7 +176,7 @@ class JobBased(Databased):
         """Returns a `models.Company` object from `company_name` (case insensitive) if it exists."""
         try:
             company = self.select("companies", where=f"name LIKE '{company_name}'")[0]
-        except Exception as e:
+        except Exception:
             return None
         return models.Company(
             company["company_id"], company["name"], company["date_added"]

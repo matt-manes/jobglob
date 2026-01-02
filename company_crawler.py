@@ -1,12 +1,13 @@
 import warnings
 from collections import deque
+from collections.abc import Sequence
 
 import argshell
 import gruel
 import loggi
 from pathier import Pathier, Pathish
 from rich import print
-from typing_extensions import Any, Sequence, override
+from typing_extensions import Any, override
 from younotyou import Matcher, younotyou
 
 from config import Config

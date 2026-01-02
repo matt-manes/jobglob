@@ -1,8 +1,7 @@
 import random
 from collections import deque
-from dataclasses import asdict
 from datetime import datetime, timedelta
-from typing import Any, Type
+from typing import Any
 
 import loggi
 import quickpool
@@ -33,11 +32,11 @@ class ScraperLoader:
         self.finder = GruelFinder(log_dir=logs_dir)
         self.logger = loggi.getLogger("scrapeloader", logs_dir)
 
-    def log_class_loaded(self, class_: Type[Any], from_: Any):
+    def log_class_loaded(self, class_: type[Any], from_: Any):
         """Log "Loaded `{class_}` from `{from_}`." """
         self.logger.debug(f"Loaded `{class_}` from `{from_}`.")
 
-    def get_class_from_file(self, file: Pathier) -> Type[Gruel] | None:
+    def get_class_from_file(self, file: Pathier) -> type[Gruel] | None:
         """Load and return scraper class defined in `file`."""
         module = self.finder.load_module_from_file(file)
         if not module:
@@ -62,7 +61,7 @@ class ScraperLoader:
             self.log_class_loaded(class_, file)
         return class_
 
-    def get_class_from_url(self, url: str) -> Type[jobgruel.JobGruel] | None:
+    def get_class_from_url(self, url: str) -> type[jobgruel.JobGruel] | None:
         """Load and return a `jobgruel.JobGruel` class according to `board.url`."""
         board_type = self.board_detector.get_board_type_from_text(url)
         if not board_type:
@@ -79,7 +78,7 @@ class ScraperLoader:
             self.log_class_loaded(class_, url)
         return class_
 
-    def get_scraper_class(self, board: models.Board) -> Type[jobgruel.JobGruel] | None:
+    def get_scraper_class(self, board: models.Board) -> type[jobgruel.JobGruel] | None:
         """Given `board`, return its `JobGruel` subclass."""
         stem = helpers.name_to_stem(board.company.name)
         file = self.scrapers_path / f"{stem}.py"
@@ -91,7 +90,7 @@ class ScraperLoader:
 
     def load_active_scrapers(
         self,
-    ) -> deque[tuple[models.Board, Type[jobgruel.JobGruel]]]:
+    ) -> deque[tuple[models.Board, type[jobgruel.JobGruel]]]:
         """Get active scrapers from the database and determine their corresponding `JobGruel` subclass.
 
         Returns a list of tuples where each tuple consists of the board and the class.
@@ -99,7 +98,7 @@ class ScraperLoader:
         with JobBased() as db:
             boards = db.get_active_boards()
         random.shuffle(boards)
-        scrapers: deque[tuple[models.Board, Type[jobgruel.JobGruel]]] = deque()
+        scrapers: deque[tuple[models.Board, type[jobgruel.JobGruel]]] = deque()
         for board in boards:
             scraper_class = self.get_scraper_class(board)
             if scraper_class:
@@ -211,7 +210,7 @@ class JobGlob(Brewer):
         with JobBased() as db:
             listings = db.get_all_listings()
 
-        def execute(scraper: Type[jobgruel.JobGruel], kwargs: dict[str, Any]):
+        def execute(scraper: type[jobgruel.JobGruel], kwargs: dict[str, Any]):
             scraper(listings, **kwargs).scrape()
 
         pool = quickpool.ThreadPool(
