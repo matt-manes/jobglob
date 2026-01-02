@@ -281,6 +281,17 @@ class JobShell(DBShell):
             count = db.update_board_url(args.id, args.url)
         print(f"Updated {count} records.")
 
+    def do_info(self, company: str):
+        """Display scraper info for given company."""
+        with JobBased(self.dbpath) as db:
+            self.display(db.select("scrapers", where=f"company LIKE '{company}'"))
+
+    @argshell.with_parser(shellparsers.get_add_token_parser)
+    def do_add_token(self, args: argshell.Namespace):
+        """Add a token associated with a board."""
+        with JobBased(self.dbpath) as db:
+            db.add_token(args.board_id, args.token, args.purpose)
+
 
 if __name__ == "__main__":
     JobShell().cmdloop()

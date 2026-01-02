@@ -309,3 +309,55 @@ class JobBased(Databased):
         """Return rows from `scrapers` view for `companies`."""
         companies_ = "'" + "','".join(companies) + "'"
         return self.select("scrapers", where=f"company in ({companies_})")
+
+    def add_token(
+        self,
+        board_id: int,
+        token: str,
+        purpose: str = "",
+        date_added: datetime | None = None,
+    ):
+        """
+        Add a token to the database.
+
+        Parameters
+        ----------
+        board_id : int
+            The board id associated with the token.
+        token : str
+            The token value
+        purpose : str, optional
+            The purpose descriptions, by default ""
+        date_added : datetime | None, optional
+            The date added, by default None. If not given, the current timestamp will be used.
+        """
+        self.insert(
+            "tokens",
+            ["board_id", "token", "purpose", "date_added"],
+            [[board_id, token, purpose, date_added if date_added else datetime.now()]],
+        )
+
+    def get_token(self, board_id: int, purpose: str | None = None) -> str | None:
+        """
+        Retrieve a token.
+
+        Parameters
+        ----------
+        board_id : int
+            The board id associated with a token.
+        purpose : str | None, optional
+            The stored description of the token purpose, by default None
+
+        Returns
+        -------
+        str|None
+            The matching token, or `None` if no token was found.
+            If multiple tokens are found, only the first will be returned.
+        """
+        where: str = f"board_id = {board_id}"
+        if purpose:
+            where += f" AND purpose = '{purpose}'"
+        rows: Rows = self.select("tokens", ["token"], where=where)
+        if not rows:
+            return None
+        return rows[0]["token"]

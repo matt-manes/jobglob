@@ -74,3 +74,32 @@ def get_update_board_url_parser() -> argshell.ArgShellParser:
     parser.add_argument("id", type=int, help=""" The id of the board to update""")
     parser.add_argument("url", type=str, help=""" The new url.""")
     return parser
+
+
+def get_add_token_parser() -> argshell.ArgShellParser:
+    """
+    Get a parser for adding a token associated with a board.
+
+    Returns
+    -------
+    argshell.ArgShellParser
+        The parser to use.
+    """
+    parser = argshell.ArgShellParser(
+        prog="Add token.", description="Add a token to be used by a scraper."
+    )
+    parser.add_argument(
+        "board_id",
+        type=int,
+        default=None,
+        help=""" The board id this token is associated with.""",
+    )
+    parser.add_argument("token", type=str, default=None, help=""" The token to add.""")
+    parser.add_argument(
+        "purpose",
+        nargs="?",
+        type=str,
+        default="",
+        help=""" The purpose of the token.""",
+    )
+    return parser

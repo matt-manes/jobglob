@@ -8,6 +8,7 @@ from bs4 import ResultSet, Tag
 from pathier import Pathier
 from typing_extensions import Any, override
 
+import exceptions
 import helpers
 import models
 from config import Config
@@ -705,28 +706,60 @@ class PaycomGruel(JobGruel):
 
     @property
     def base_url(self) -> str:
-        return "https://www.paycomonline.net"
+        return f"https://www.paycomonline.net/v4/ats/web.php/portal/{self.client_key}"
+
+    @property
+    def api_url(self) -> str:
+        return "https://portal-applicant-tracking.us-cent.paycomonline.net/api/ats/job-posting-previews/search"
+
+    @property
+    def client_key(self) -> str:
+        return self.board.url[self.board.url.rfind("=") + 1 :]
+
+    @property
+    def auth_token(self) -> str:
+        with JobBased() as db:
+            token: str | None = db.get_token(self.board.id, "authorization")
+        if not token:
+            raise exceptions.MissingTokenException(self.board.id, "authorization")
+        return token
 
     @override
     def get_source(self) -> gruel.Response:
-        return self.request(self.board.url)
+        response: gruel.Response = self.request(
+            self.api_url,
+            "post",
+            headers={"Authorization": self.auth_token},
+            json={
+                "skip": 0,
+                "take": 1000,
+                "filtersForQuery": {
+                    "distanceFrom": 0,
+                    "workEnvironments": [],
+                    "positionTypes": [],
+                    "educationLevels": [],
+                    "categories": [],
+                    "travelTypes": [],
+                    "shiftTypes": [],
+                    "keywordSearchText": "",
+                    "location": "",
+                    "sortOption": "",
+                },
+            },
+        )
+        response.raise_for_status()
+        return response
 
     @override
     def get_parsable_items(self, source: gruel.Response) -> list[dict[str, Any]]:
-        soup = source.get_soup()
-        main_content = soup.find("div", attrs={"id": "main-content"})
-        assert isinstance(main_content, Tag)
-        data_script = main_content.find_all("script")[0].text.strip()
-        data_script = data_script[data_script.find("[") - 1 : data_script.rfind(";")]
-        data = json.loads(data_script)
-        return data
+        return source.json()["jobPostingPreviews"]
 
     @override
     def parse_item(self, item: dict[str, Any]) -> models.Listing | None:
         listing = self.new_listing()
-        listing.position = item["title"]
-        listing.location = item["location"]["description"]
-        listing.url = f"{self.base_url}{item['url']}"
+        listing.position = item["jobTitle"]
+        listing.location = item["locations"]
+        listing.url = f"{self.base_url}/jobs/{item['jobId']}"
         return listing
 
 
