@@ -407,7 +407,13 @@ class JobviteGruel(JobGruel):
             raise RuntimeError(f"Could not find job table.")
         for table in job_tables:
             if isinstance(table, Tag):
-                listings.extend(table.find_all(listing_tag))
+                listings.extend(
+                    [
+                        tag
+                        for tag in table.find_all(listing_tag)
+                        if not tag.find("th", class_="jv-cws-sr-only")
+                    ]
+                )
         if not listings and container_tag == "div":
             for table in job_tables:
                 if isinstance(table, Tag):
