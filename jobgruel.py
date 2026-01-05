@@ -4,7 +4,7 @@ from datetime import datetime
 from functools import cached_property
 
 import gruel
-from bs4 import ResultSet, Tag
+from bs4 import BeautifulSoup, ResultSet, Tag
 from pathier import Pathier
 from typing_extensions import Any, override
 
@@ -718,8 +718,15 @@ class PaycomGruel(JobGruel):
 
     @property
     def auth_token(self) -> str:
-        with JobBased() as db:
-            token: str | None = db.get_token(self.board.id, "authorization")
+        token: str | None = None
+        soup: BeautifulSoup = self.request(self.board.url).get_soup()
+        for tag in soup.find_all("script"):
+            if "var configsFromHost" in tag.text:
+                prefix = 'JWT":"'
+                text: str = tag.getText()
+                start: str = text[text.find(prefix) + len(prefix) :]
+                token = start[: start.find('"')]
+                break
         if not token:
             raise exceptions.MissingTokenException(self.board.id, "authorization")
         return token
