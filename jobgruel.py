@@ -846,7 +846,7 @@ class RipplingGruel(JobGruel):
     @override
     def get_parsable_items(self, source: gruel.Response) -> list[Tag]:
         soup = source.get_soup()
-        return soup.find_all("div", class_="css-cq05mv")
+        return soup.find_all("div", class_="css-aapqz6")
 
     @override
     def parse_item(self, item: Tag) -> models.Listing | None:
