@@ -163,23 +163,28 @@ class GreenhouseGruel(JobGruel):
     @override
     def get_parsable_items(self, source: gruel.Response) -> list[Tag]:
         soup = source.get_soup()
-        return soup.find_all("div", class_="opening")
+        pagination: Tag | None = soup.find("div", class_="pagination-wrapper")
+        num_pages: int = len(pagination.find_all("li")) if pagination else 1
+        items: list[Tag] = soup.find_all("tr", class_="job-post")
+        if num_pages > 1:
+            for p in range(2, num_pages + 1):
+                soup = self.request(self.board.url, params={"page": str(p)}).get_soup()
+                items.extend(soup.find_all("tr", class_="job-post"))
+        return items
 
     @override
     def parse_item(self, item: Tag) -> models.Listing | None:
         listing = self.new_listing()
         element = item.find("a")
         assert isinstance(element, Tag)
-        listing.position = element.text
+        listing.position = element.find_all("p")[0].text
         href = element.get("href")
         assert isinstance(href, str)
         if href.startswith("http"):
             listing.url = href.replace("http://", "https://", 1)
         else:
             listing.url = "https://boards.greenhouse.io" + href
-        span = item.find("span")
-        if isinstance(span, Tag):
-            listing.location = span.text
+        listing.location = element.find_all("p")[1].text
         return listing
 
 
