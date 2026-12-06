@@ -15,7 +15,12 @@ boards = [
     "paycom",
     "paylocity",
     "dover",
-    "rippling"
+    "rippling",
+    "taleo",
+    "applicantpool",
+    "ultipro",
+    "workforcenow",
+    "icims"
 ]
 [url_chunks]
 "boards.greenhouse.io/embed" = "greenhouse_embed"
@@ -40,6 +45,11 @@ boards = [
 "recruiting.paylocity.com" = "paylocity"
 "app.dover.io" = "dover"
 "ats.rippling.com" = "rippling"
+"taleo.net" = "taleo"
+"applicantpool.com" = "applicantpool"
+"ultipro.com" = "ultipro"
+"workforcenow.adp" = "workforcenow"
+".icims.com" = "icims"
 
 [url_templates]
 "greenhouse" = "https://boards.greenhouse.io/$company"

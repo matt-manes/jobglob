@@ -5,6 +5,7 @@ from functools import cached_property
 
 import gruel
 from bs4 import BeautifulSoup, ResultSet, Tag
+from bs4.element import AttributeValueList
 from pathier import Pathier
 from typing_extensions import Any, override
 
@@ -870,4 +871,54 @@ class RipplingGruel(JobGruel):
                 assert isinstance(p, Tag)
                 listing.location = p.text
                 break
+        return listing
+
+
+class IcimsGruel(JobGruel):
+    """`JobGruel` subclass for iCIMS job boards."""
+
+    @override
+    def get_source(self) -> gruel.Response:
+        return self.request(self.board.url)
+
+    def _get_num_pages(self, soup: BeautifulSoup) -> int:
+        paging_div: Tag | None = soup.find("div", class_="iCIMS_Paging text-center")
+        if not paging_div:
+            raise exceptions.CouldNotFindTagException("Could not find paging div")
+        children: list[Tag] = [
+            child for child in paging_div.children if isinstance(child, Tag)
+        ]
+        c: Tag = children[-1]
+        last_page_href: str | AttributeValueList | None = c.get("href")
+        if not isinstance(last_page_href, str):
+            raise TypeError("Href for last page is not a string.")
+        last_page_href = last_page_href.removesuffix("&in_iframe=1")[-1]
+        return int(last_page_href)
+
+    @override
+    def get_parsable_items(self, source: gruel.Response) -> list[Tag]:
+        soup: BeautifulSoup = source.get_soup()
+        num_pages: int = self._get_num_pages(soup)
+        listings: list[Tag] = []
+        for page in range(num_pages + 1):
+            if page > 0:
+                url: str = self.board.url.replace("pr=0", f"pr={page}")
+                soup = self.request(url).get_soup()
+            listings.extend(soup.find_all("li", class_="iCIMS_JobCardItem"))
+        return listings
+
+    @override
+    def parse_item(self, item: Tag) -> models.Listing | None:
+        listing: models.Listing = self.new_listing()
+        job_link_element: Tag | None = item.find("a", class_="iCIMS_Anchor")
+        if not job_link_element:
+            raise exceptions.CouldNotFindTagException("<a class='iCIMS_Anchor>")
+        listing.url = str(job_link_element.get("href"))
+        title_element: Tag | None = job_link_element.find("h3")
+        if title_element:
+            listing.position = title_element.text.strip("\n")
+        additional_details_elements: list[Tag] = item.find_all("dd")
+        listing.location = " ".join(
+            [e.text for e in additional_details_elements]
+        ).replace("\n", "")
         return listing
