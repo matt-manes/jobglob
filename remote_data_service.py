@@ -14,7 +14,8 @@ class RemoteDataService(DataService):
         self._client: ScrapeServerClient = client
         self._logger: Logger = getLogger("remote-data-service", "logs")
 
-    def get_board_to_scrape(self) -> models.Board:
+    @override
+    def get_board_to_scrape(self) -> models.Board | None:
         return self._client.get_board_to_scrape()
 
     @override

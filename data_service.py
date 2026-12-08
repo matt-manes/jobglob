@@ -28,7 +28,7 @@ class DataService(ABC):
         """
         raise NotImplementedError()
 
-    def get_board_to_scrape(self) -> models.Board:
+    def get_board_to_scrape(self) -> models.Board | None:
         raise NotImplementedError()
 
     @abstractmethod

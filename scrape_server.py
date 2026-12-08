@@ -1,5 +1,5 @@
 import random
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import lru_cache
 from typing import Annotated
 
@@ -21,7 +21,7 @@ class ScrapeList:
     def __init__(self) -> None:
         self._scrape_list: list[models.Board] = []
         self._scrape_tracker: dict[models.Board, datetime] = {}
-        self._cool_down: float = 60 * 60  # 1 hour
+        self._cool_down: float = 60 * 60 * 2
         # so _is_elligible doesn't have to call `datetime.now()` over and over
         self._current_time: datetime = datetime.now()
         self._load()
@@ -39,7 +39,9 @@ class ScrapeList:
     def get_min_wait_time(self) -> float:
         now: datetime = datetime.now()
         return min(
-            (now - self._scrape_tracker[board]).total_seconds()
+            (
+                (self._scrape_tracker[board] + timedelta(seconds=self._cool_down)) - now
+            ).total_seconds()
             for board in self._scrape_tracker
         )
 
@@ -47,7 +49,9 @@ class ScrapeList:
         boards: list[models.Board] = data_service.get_active_boards()
         logger.logprint(f"Loaded {len(boards)} active boards.")
         self._update_current_time()
+        logger.debug(self._scrape_tracker)
         boards = [board for board in boards if self._is_elligible(board)]
+        logger.logprint(f"{len(boards)} elligible boards.")
         for _ in range(10):
             random.shuffle(boards)
         self._scrape_list = boards
@@ -108,8 +112,8 @@ async def yeet() -> str:
 @app.get("/board-to-scrape")
 async def get_board_to_scrape(
     scrape_list: Annotated[ScrapeList, Depends(get_scrape_list)],
-) -> models.Board | float:
-    return scrape_list.pop() or scrape_list.get_min_wait_time()
+) -> models.Board | None:
+    return scrape_list.pop()
 
 
 @app.get("/board/{company_name_stem}")
