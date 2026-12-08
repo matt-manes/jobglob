@@ -13,7 +13,7 @@ import exceptions
 import helpers
 import models
 from config import Config
-from jobbased import JobBased
+from data_service import DataService
 
 root = Pathier(__file__).parent
 
@@ -47,32 +47,21 @@ class JobGruel(gruel.Gruel):
 
     e.g. For 'greenhouse.io' boards: `class GreenhouseGruel(JobGruel):`"""
 
+    # TODO Inject DataService instance
     @override
-    def __init__(
-        self,
-        existing_listings: list[models.Listing] | None = None,
-        company_stem: str | None = None,  # don't need this if `board` is provided
-        board: models.Board | None = None,
-    ):
+    def __init__(self, board: models.Board, data_service: DataService) -> None:
         super().__init__(
-            helpers.name_to_stem(board.company.name) if board else company_stem,
+            helpers.name_to_stem(board.company.name),
             log_dir=config.scraper_logs_dir,
         )
-        # Not using context manager so database connection only gets opened if `get_board` or `_get_listings` is called
-        db = JobBased(commit_on_close=False)
-        self.board = board if board else db.get_board(self.name)
-        listings = (
-            [
-                listing
-                for listing in existing_listings
-                if listing.company.id == self.board.company.id
-            ]
-            if existing_listings
-            else db.get_listings(f"listings.company_id = {self.board.company.id}")
+        self._data_service: DataService = data_service
+        self.board: models.Board = board
+        self._existing_listings: list[models.Listing] = (
+            self._data_service.get_company_listings(self.board.company.id)
         )
-        db.close()
-        self.existing_listings = listings
-        self.existing_listing_urls = [listing.url for listing in listings]
+        self._existing_listing_urls: set[str] = set(
+            listing.url for listing in self._existing_listings
+        )
         self.already_added_listings = 0
         self.new_listings = 0
 
@@ -81,76 +70,140 @@ class JobGruel(gruel.Gruel):
         return models.Listing(self.board.company)
 
     @override
-    def store_items(self, items: Sequence[models.Listing | None]):
+    def store_items(self, items: Sequence[models.Listing | None]) -> None:
         """Add listings to the database if it doesn't already exist (based off `listing.url`)."""
         for item in items:
-            if not item:
-                pass
-            else:
+            if item and item.url.strip("/") not in self._existing_listing_urls:
                 item.url = item.url.strip("/")
-                if item.url not in self.existing_listing_urls:
-                    with JobBased() as db:
-                        item.date_added = datetime.now()
-                        item.prune_strings()
-                        try:
-                            db.add_listing(item)
-                            self.new_listings += 1
-                        except Exception as e:
-                            if "UNIQUE constraint failed" not in str(e):
-                                self.logger.exception(
-                                    "Error adding listing to database."
-                                )
-                            else:
-                                self.already_added_listings += 1
+                item.date_added = datetime.now()
+                item.prune_strings()
+                try:
+                    if self._data_service.add_listing(item):
+                        self.new_listings += 1
+                    else:
+                        self.already_added_listings += 1
+                except:
+                    self.logger.exception(f"Failed to add listing: `{item}`.")
 
-    def mark_dead_listings(self):
+    def get_found_urls(self) -> set[str]:
+        """
+        The set of job listing urls found during the scrape.
+
+        Returns
+        -------
+        set[str]
+        """
+        return set(listing.url for listing in self.parsed_items if listing)
+
+    def get_existing_live_listings(self) -> list[models.Listing]:
+        """
+        Listings that were found during the previous scrape.
+
+        Returns
+        -------
+        list[models.Listing]
+        """
+        return [listing for listing in self._existing_listings if listing.alive]
+
+    def get_newly_dead_listings(
+        self, existing_live_listings: list[models.Listing], found_urls: set[str]
+    ) -> list[models.Listing]:
+        """
+        Listings that were found during the previous scrape but not this one.
+
+        Parameters
+        ----------
+        existing_live_listings : list[models.Listing]
+            Listings fround during the last scrape.
+        found_urls : set[str]
+            Listing urls found during this scrape.
+
+        Returns
+        -------
+        list[models.Listing]
+        """
+        return [
+            listing
+            for listing in existing_live_listings
+            if listing.url not in found_urls
+        ]
+
+    def get_previously_dead_listings(self) -> list[models.Listing]:
+        """
+        Listings not found during the previous scrape.
+
+        Returns
+        -------
+        list[models.Listing]
+        """
+        return [listing for listing in self._existing_listings if not listing.alive]
+
+    def get_resurrected_listings(self, found_urls: set[str]) -> list[models.Listing]:
+        """
+        Listings not found during the previous scrape, but found during this one.
+
+        Parameters
+        ----------
+        found_urls : set[str]
+            Listing urls found during this scrape.
+
+        Returns
+        -------
+        list[models.Listing]
+        """
+        return [
+            listing
+            for listing in self.get_previously_dead_listings()
+            if listing.url in found_urls
+        ]
+
+    def mark_dead_listings(self, found_urls: set[str]) -> None:
         """Mark listings from the database as dead if they aren't found in the scraped listings."""
         num_dead = 0
         # Don't mark listings dead if scraper had a parse fail
         if self.parsed_items and not self.had_failures:
             self.logger.info("Checking for dead listings.")
-            found_urls = [listing.url for listing in self.parsed_items if listing]
-            live_listings = [
-                listing for listing in self.existing_listings if listing.alive
-            ]
-            dead_listings = [
-                listing for listing in live_listings if listing.url not in found_urls
-            ]
-            num_dead = len(dead_listings)
+            existing_live_listings: list[models.Listing] = (
+                self.get_existing_live_listings()
+            )
+            dead_listings: list[models.Listing] = self.get_newly_dead_listings(
+                existing_live_listings, found_urls
+            )
+            num_dead: int = len(dead_listings)
             if dead_listings:
-                with JobBased() as db:
-                    for listing in dead_listings:
-                        db.mark_dead(listing.id)
-                        self.logger.info(
-                            f"Marking listing with id {listing.id} as dead. ({listing.position} - {listing.url})"
-                        )
+                dead_listing_ids: list[int] = []
+                for listing in dead_listings:
+                    self.logger.info(
+                        f"Marking listing with id {listing.id} as dead. ({listing.position} - {listing.url})"
+                    )
+                    dead_listing_ids.append(listing.id)
+                self._data_service.mark_dead(dead_listing_ids)
         self.logger.info(f"Marked {num_dead} listings as dead.")
 
-    def mark_resurrected_listings(self):
+    def mark_resurrected_listings(self, found_urls: set[str]) -> None:
         """Reset the alive status of a listing if the scraper found it and it was previously marked dead."""
         num_resurrected = 0
-        found_urls = [listing.url for listing in self.parsed_items if listing]
-        dead_listings = [
-            listing for listing in self.existing_listings if not listing.alive
-        ]
-        resurrected_listings = [
-            listing for listing in dead_listings if listing.url in found_urls
-        ]
-        num_resurrected = len(resurrected_listings)
+        resurrected_listings: list[models.Listing] = self.get_resurrected_listings(
+            found_urls
+        )
+        num_resurrected: int = len(resurrected_listings)
         if resurrected_listings:
-            with JobBased() as db:
-                for listing in resurrected_listings:
-                    db.resurrect_listing(listing.id)
-                    self.logger.info(
-                        f"Resurrecting listing with id {listing.id}. ({listing.position} - {listing.url})"
-                    )
+            resurrected_listing_ids: list[int] = []
+            for listing in resurrected_listings:
+                self.logger.info(
+                    f"Resurrecting listing with id {listing.id}. ({listing.position} - {listing.url})"
+                )
+                resurrected_listing_ids.append(listing.id)
+            self._data_service.resurrect_listings(resurrected_listing_ids)
         self.logger.info(f"Resurrected {num_resurrected} listings.")
 
     @override
-    def postscrape_chores(self):
+    def postscrape_chores(self) -> None:
         super().postscrape_chores()
-        self.mark_dead_listings()
-        self.mark_resurrected_listings()
+        found_urls: set[str] = self.get_found_urls()
+        self.logger.debug(f"found urls: {found_urls}")
+        self.mark_dead_listings(found_urls)
+        self.mark_resurrected_listings(found_urls)
         self.logger.info(f"Added {self.new_listings} new listings to the database.")
 
 
@@ -371,13 +424,8 @@ class EasyapplyGruel(JobGruel):
 class JobviteGruel(JobGruel):
     """`JobGruel` subclass for Jobvite job boards."""
 
-    def __init__(
-        self,
-        existing_listings: list[models.Listing] | None = None,
-        company_stem: str | None = None,
-        board: models.Board | None = None,
-    ):
-        super().__init__(existing_listings, company_stem, board)
+    def __init__(self, board: models.Board, data_service: DataService) -> None:
+        super().__init__(board, data_service)
         self._location_tag = ""
 
     @property

@@ -196,6 +196,11 @@ class CompanyCrawler(gruel.Crawler):
         super().postscrape_chores()
         self.url_manager.logger.close()
 
+    @override
+    def request_page(self, url: gruel.Url) -> gruel.Response:
+        """Make a request to `url` and return the page."""
+        return gruel.request(url.address, logger=self.logger, timeout=10)
+
 
 def get_company_crawler_parser() -> argshell.ArgShellParser:
     parser = argshell.ArgShellParser(

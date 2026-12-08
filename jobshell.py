@@ -11,6 +11,7 @@ from typing_extensions import override
 
 import board_detector
 import company_crawler
+import data_service_factory
 import dump_data
 import helpers
 import jobglob
@@ -19,6 +20,7 @@ import models
 import peruse
 import shellparsers
 from config import Config
+from data_service import DataService
 from jobbased import JobBased
 
 root = Pathier(__file__).parent
@@ -158,8 +160,12 @@ class JobShell(DBShell):
     def do_glob(self, company: str):
         """Run the scraper for the given company."""
         stem = helpers.name_to_stem(company)
-        with JobBased() as db:
-            board = db.get_board(stem)
+        # with JobBased() as db:
+        #     board = db.get_board(stem)
+        data_service: DataService = data_service_factory.get_data_service(
+            data_service_factory.DataServiceType.LOCAL_SQLITE
+        )
+        board = data_service.get_board(stem)
         class_ = jobglob.ScraperLoader().get_scraper_class(board)
         if not class_:
             print(
@@ -168,7 +174,10 @@ class JobShell(DBShell):
             )
         else:
             start = datetime.now() - timedelta(seconds=2)
-            scraper = class_(board=board)
+            scraper = class_(
+                board,
+                data_service,
+            )
             scraper.show_parse_items_prog_bar = True
             scraper.scrape()
             print(logglob.load_log(scraper.board.company.name).filter_dates(start))

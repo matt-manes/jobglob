@@ -38,6 +38,12 @@ class Board:
     active: bool = True
     date_added: datetime = datetime.now()
 
+    def __post_init__(self) -> None:
+        self.active = bool(self.active)
+
+    def __hash__(self) -> int:
+        return hash(self.url)
+
 
 @dataclass
 class Listing:

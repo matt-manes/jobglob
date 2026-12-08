@@ -22,6 +22,8 @@ class Config:
     sql_dir: Pathier
     templates_dir: Pathier
     peruse_filters_path: Pathier
+    scrape_server_host: str
+    scrape_server_port: str
 
     @functools.cached_property
     def scraper_logs_dir(self) -> Pathier:

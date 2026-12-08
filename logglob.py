@@ -81,11 +81,13 @@ def get_empty_boards() -> list[str]:
     """Return the stems of scrapers that found no listings on their last run."""
     empty_boards: list[str] = []
     for log in get_all_logs():
+        filtered_log: loggi.Log = log.filter_messages(
+            ["*get_parsable_items() returned*"]
+        )
         if (
-            "get_parsable_items() returned 0 items"
-            in log.filter_messages(["*get_parsable_items() returned*"])
-            .events[::-1][0]
-            .message
+            filtered_log.events
+            and "get_parsable_items() returned 0 items"
+            in filtered_log.events[::-1][0].message
         ):
             assert log.path
             empty_boards.append(log.path.stem)

@@ -207,11 +207,8 @@ class JobGlob(Brewer):
 
     @override
     def scrape(self) -> list[Any]:
-        with JobBased() as db:
-            listings = db.get_all_listings()
-
         def execute(scraper: type[jobgruel.JobGruel], kwargs: dict[str, Any]):
-            scraper(listings, **kwargs).scrape()
+            scraper(**kwargs).scrape()
 
         pool = quickpool.ThreadPool(
             [execute] * len(self.scrapers),

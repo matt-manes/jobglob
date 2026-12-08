@@ -361,3 +361,17 @@ class JobBased(Databased):
         if not rows:
             return None
         return rows[0]["token"]
+
+    def listing_exists(self, url: str) -> bool:
+        """
+        Whether a listing with the given url exists.
+
+        Parameters
+        ----------
+        url : str
+
+        Returns
+        -------
+        bool
+        """
+        return self.count("listings", where=f"url = '{url}'") > 0

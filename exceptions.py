@@ -13,3 +13,8 @@ class MissingTokenException(JobGlobException):
             "." if not purpose else f" and purpose '{purpose}'."
         )
         super().__init__(message)
+
+
+class NoSuchListingException(JobGlobException):
+    def __init__(self, criteria: str) -> None:
+        super().__init__(f"No such listing for `{criteria}`.")
