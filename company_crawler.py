@@ -153,6 +153,33 @@ class UrlManager(gruel.UrlManager, loggi.LoggerMixin):
             [f"*{stub}*" for stub in config.careers_page_stubs_path.split()],
             case_sensitive=False,
         )
+        self._no_follows = Matcher(
+            [
+                f"*{stub}*"
+                for stub in [
+                    ".mp3",
+                    ".wav",
+                    ".mp4",
+                    ".mpeg",
+                    ".pdf",
+                    ".jpg",
+                    ".jpeg",
+                    ".png",
+                    ".mov",
+                    ".svg",
+                    ".bmp",
+                    ".tiff",
+                    ".eps",
+                    ".gif",
+                    ".jfif",
+                    ".webp",
+                    ".heif",
+                    ".avif",
+                    ".bat",
+                    ".bpg",
+                ]
+            ]
+        )
         self.init_logger()
 
     @override
@@ -161,7 +188,7 @@ class UrlManager(gruel.UrlManager, loggi.LoggerMixin):
             # prioritize career/job pages
             if url.address in self.career_page_stubs:
                 self._uncrawled.appendleft(url)
-            else:
+            elif url.address not in self._no_follows:
                 self._uncrawled.append(url)
 
 
