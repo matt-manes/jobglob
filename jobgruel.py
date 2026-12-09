@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup, ResultSet, Tag
 from bs4.element import AttributeValueList
 from pathier import Pathier
 from typing_extensions import Any, override
+from yarl import URL
 
 import exceptions
 import helpers
@@ -969,4 +970,133 @@ class IcimsGruel(JobGruel):
         listing.location = " ".join(
             [e.text for e in additional_details_elements]
         ).replace("\n", "")
+        return listing
+
+
+class HibobGruel(JobGruel):
+    """`JobGruel` subclass for HiBob job boards."""
+
+    @property
+    def api_url(self) -> str:
+        """
+        Backend api url for fetching job listings.
+        Returns a 401 if the corresponding `Referer` header isn't used.
+
+        Returns
+        -------
+        str
+        """
+        return f"https://{self.board.company.name}.careers.hibob.com/api/job-ad"
+
+    @property
+    def api_headers(self) -> dict[str, str]:
+        """
+        Headers required for accessing the backend api.
+
+        Returns
+        -------
+        dict[str, str]
+        """
+        return {"Referer": self.board.url}
+
+    @override
+    def get_source(self) -> dict[str, Any]:
+        return self.request(self.api_url, headers=self.api_headers).json()
+
+    @override
+    def get_parsable_items(self, source: dict[str, Any]) -> list[dict[str, Any]]:
+        if not "jobAdDetails" in source:
+            raise ValueError("Could not find key 'jobAdDetails' in source.")
+        return source["jobAdDetails"]
+
+    @override
+    def parse_item(self, item: dict[str, Any]) -> models.Listing | None:
+        listing: models.Listing = self.new_listing()
+        listing.url = f"{self.board.url.strip('/')}/{item['id']}"
+        if "positingLocations" in item:
+            cities: str = " - ".join(loc["city"] for loc in item["positingLocations"])
+            listing.location = f"{item['site']} | {cities} | {item['country']}"
+        else:
+            listing.location = f"{item['site']} {item['country']}"
+        listing.position = item["title"]
+        return listing
+
+
+class WorkforcenowGruel(JobGruel):
+    """`JobGruel` subclass for WorkForceNow job boards."""
+
+    @property
+    def cid(self) -> str:
+        return URL(self.board.url).query["cid"]
+
+    @property
+    def api_url(self) -> str:
+        return f"https://workforcenow.adp.com/mascsr/default/careercenter/public/events/staffing/v1/job-requisitions?cid={self.cid}"
+
+    @override
+    def get_source(self) -> dict[str, Any]:
+        response: gruel.Response = self.request(self.api_url)
+        response.raise_for_status()
+        return response.json()
+
+    @override
+    def get_parsable_items(self, source: dict[str, Any]) -> list[Any]:
+        if "jobRequisitions" not in source:
+            raise ValueError("Could not find key `jobRequisitions`.")
+        return source["jobRequisitions"]
+
+    @override
+    def parse_item(self, item: dict[str, Any]) -> models.Listing | None:
+        listing: models.Listing = self.new_listing()
+        for group in item["customFieldGroup"]["stringFields"]:
+            if group["nameCode"]["codeValue"] == "ExternalJobID":
+                ext_id: str = group["stringValue"]
+                listing.url = f"{self.board.url}&jobId={ext_id}"
+        listing.position = item["requisitionTitle"]
+        listing.location = " | ".join(
+            loc["nameCode"]["shortName"] for loc in item["requisitionLocations"]
+        )
+        return listing
+
+
+class GemGruel(JobGruel):
+    """`JobGruel` subclass for gem job boards."""
+
+    @property
+    def api_url(self) -> str:
+        return "https://jobs.gem.com/api/public/graphql/batch"
+
+    @property
+    def api_payload(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "operationName": "JobBoardList",
+                "variables": {"boardId": self.board.company.name.lower()},
+                "query": "query JobBoardList($boardId: String!) {\n  oatsExternalJobPostings(boardId: $boardId) {\n    jobPostings {\n      id\n      extId\n      title\n      locations {\n        id\n        name\n        city\n        isoCountry\n        isRemote\n        extId\n        __typename\n      }\n      job {\n        id\n        department {\n          id\n          name\n          extId\n          __typename\n        }\n        locationType\n        employmentType\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  oatsExternalJobPostingsFilters(boardId: $boardId) {\n    type\n    displayName\n    rawValue\n    value\n    count\n    __typename\n  }\n  jobBoardExternal(vanityUrlPath: $boardId) {\n    id\n    teamDisplayName\n    descriptionHtml\n    pageTitle\n    __typename\n  }\n}",
+            }
+        ]
+
+    @override
+    def get_source(self) -> list[dict[str, dict[str, Any]]]:
+        response: gruel.Response = self.request(
+            self.api_url, "post", json=self.api_payload
+        )
+        response.raise_for_status()
+        return response.json()
+
+    @override
+    def get_parsable_items(
+        self, source: list[dict[str, dict[str, Any]]]
+    ) -> list[dict[str, Any]]:
+        return source[0]["data"]["oatsExternalJobPostings"]["jobPostings"]
+
+    @override
+    def parse_item(self, item: dict[str, Any]) -> models.Listing | None:
+        listing: models.Listing = self.new_listing()
+        listing.position = item["title"]
+        listing.url = f"{self.board.url.strip('/')}/{item['extId']}"
+        listing.position = item["job"]["locationType"]
+        listing.position += " - " + " | ".join(
+            f"{loc['city']}, {loc['isoCountry']}" for loc in item["locations"]
+        )
         return listing

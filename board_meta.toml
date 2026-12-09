@@ -20,7 +20,9 @@ boards = [
     "applicantpool",
     "ultipro",
     "workforcenow",
-    "icims"
+    "icims",
+    "hibob",
+    "gem"
 ]
 [url_chunks]
 "boards.greenhouse.io/embed" = "greenhouse_embed"
@@ -50,6 +52,8 @@ boards = [
 "ultipro.com" = "ultipro"
 "workforcenow.adp" = "workforcenow"
 ".icims.com" = "icims"
+"hibob.com" = "hibob"
+"jobs.gem.com" = "gem"
 
 [url_templates]
 "greenhouse" = "https://boards.greenhouse.io/$company"
@@ -67,3 +71,5 @@ boards = [
 "myworkday" = "https://$company.wd1.myworkdayjobs.com/careers"
 "teamtailor" = "https://$company.teamtailor.com/jobs"
 "rippling" = "https://ats.rippling.com/$company/jobs"
+"gem" = "https://jobs.gem.com/$company"
+"hibob" = "https://$company.careers.hibob.com/jobs"

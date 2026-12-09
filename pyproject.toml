@@ -19,7 +19,9 @@ dependencies = [
     "requests>=2.31.0",
     "rich>=13.7.0",
     "scrapetools>=1.1.9",
+    "seleniumuser>=1.1.4",
     "typing-extensions>=4.11.0",
     "whosyouragent>=2.0.0",
+    "yarl>=1.25.1",
     "younotyou>=0.1.1",
 ]
