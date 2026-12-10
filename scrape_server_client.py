@@ -22,6 +22,11 @@ class ScrapeServerClient:
 
     def _listing_to_body(self, listing: models.Listing) -> dict[str, Any]:
         body: dict[str, Any] = asdict(listing)
+        # requests will throw a datetime not serializable exception w/o this
+        body["date_added"] = str(body["date_added"])
+        body["date_removed"] = (
+            str(body["date_removed"]) if body["date_removed"] else None
+        )
         return body
 
     def _send(self, path: str, method: str = "get", body: Any = None) -> Response:
