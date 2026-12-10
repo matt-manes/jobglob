@@ -3,6 +3,7 @@ name = "jobglob"
 version = "0.1.0"
 requires-python = "==3.11.*"
 dependencies = [
+    "anyascii>=0.3.3",
     "argshell>=1.6.3",
     "beautifulsoup4>=4.11.1",
     "dacite>=1.8.0",

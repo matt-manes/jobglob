@@ -18,3 +18,8 @@ class MissingTokenException(JobGlobException):
 class NoSuchListingException(JobGlobException):
     def __init__(self, criteria: str) -> None:
         super().__init__(f"No such listing for `{criteria}`.")
+
+
+class ParseExceptions(JobGlobException):
+    def __init__(self, *args: object) -> None:
+        super().__init__(*args)

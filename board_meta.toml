@@ -22,7 +22,8 @@ boards = [
     "workforcenow",
     "icims",
     "hibob",
-    "gem"
+    "gem",
+    "kula"
 ]
 [url_chunks]
 "boards.greenhouse.io/embed" = "greenhouse_embed"
@@ -54,6 +55,7 @@ boards = [
 ".icims.com" = "icims"
 "hibob.com" = "hibob"
 "jobs.gem.com" = "gem"
+"careers.kula.ai" = "kula"
 
 [url_templates]
 "greenhouse" = "https://boards.greenhouse.io/$company"
@@ -73,3 +75,4 @@ boards = [
 "rippling" = "https://ats.rippling.com/$company/jobs"
 "gem" = "https://jobs.gem.com/$company"
 "hibob" = "https://$company.careers.hibob.com/jobs"
+"kula" = "https://careers.kula.ai/$company"

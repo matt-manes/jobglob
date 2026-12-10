@@ -4,6 +4,7 @@ from datetime import datetime
 from functools import cached_property
 
 import gruel
+from anyascii import anyascii
 from bs4 import BeautifulSoup, ResultSet, Tag
 from bs4.element import AttributeValueList
 from pathier import Pathier
@@ -1098,5 +1099,39 @@ class GemGruel(JobGruel):
         listing.position = item["job"]["locationType"]
         listing.position += " - " + " | ".join(
             f"{loc['city']}, {loc['isoCountry']}" for loc in item["locations"]
+        )
+        return listing
+
+
+class KulaGruel(JobGruel):
+    """`JobGruel` subclass for kula job boards."""
+
+    @override
+    def get_source(self) -> gruel.Response:
+        response: gruel.Response = self.request(self.board.url)
+        response.raise_for_status()
+        return response
+
+    @override
+    def get_parsable_items(self, source: gruel.Response) -> list[dict[str, Any]]:
+        # data is in a string at the bottom of the html
+        start_str: str = '{\\"jobs\\":'
+        stop_str: str = "}]},"
+        text: str = source.text
+        if start_str not in text:
+            raise exceptions.ParseExceptions("Could not find start of data string.")
+        i: int = text.find(start_str)
+        j: int = text.find(stop_str, i)
+        text = anyascii(text[i : j + 3]).replace("\\", "") + "}"
+        return json.loads(text)["jobs"]
+
+    @override
+    def parse_item(self, item: dict[str, Any]) -> models.Listing | None:
+        listing: models.Listing = self.new_listing()
+        listing.position = item["title"]
+        listing.url = f"{self.board.url.strip('/')}/{item['id']}"
+        listing.location = " | ".join(
+            f"{office['workplace']} - {office['location']}"
+            for office in item["ats_job"]["offices"]
         )
         return listing
