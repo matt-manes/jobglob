@@ -353,7 +353,12 @@ class AshbyGruel(JobGruel):
         listing = self.new_listing()
         listing.position = item["title"]
         listing.url = f"{self.board.url}/{item['id']}"
-        listing.location = item["locationName"]
+        locations: list[str] = [item["locationName"]]
+        if "secondaryLocations" in item:
+            locations.extend(
+                [loc["locationName"] for loc in item["secondaryLocations"]]
+            )
+        listing.location = " | ".join(locations)
         return listing
 
 
