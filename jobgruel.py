@@ -715,13 +715,16 @@ class MyworkdayGruel(JobGruel):
     def get_parsable_items(self, source: list[gruel.Response]) -> list[dict[str, Any]]:
         items: list[dict[str, Any]] = []
         for response in source:
-            items.extend(
-                [
-                    listing
-                    for listing in response.json()["jobPostings"]
-                    if "title" in listing
-                ]
-            )
+            try:
+                items.extend(
+                    [
+                        listing
+                        for listing in response.json()["jobPostings"]
+                        if "title" in listing
+                    ]
+                )
+            except Exception:
+                self.logger.exception("Error parsing json")
         return items
 
     @override
