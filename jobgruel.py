@@ -724,6 +724,10 @@ class MyworkdayGruel(JobGruel):
                     ]
                 )
             except Exception:
+                # Usually this is from getting hit with a 429
+                # prevent marking listings dead that may have been blocked
+                # by the 429 instead of actually dead
+                self.unexpected_failure_occured = True
                 self.logger.exception("Error parsing json")
         return items
 
