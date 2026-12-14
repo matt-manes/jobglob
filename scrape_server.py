@@ -139,7 +139,7 @@ async def add_listing(listing: Listing, response: Response) -> dict[str, bool | 
         return {"success": False, "message": "already exists"}
     try:
         data_service.add_listing(listing.to_jobglob_listing())
-        logger.logprint(f"Added listing: {listing}")
+        logger.logprint(f"Added listing: {listing}", "DEBUG")
         return {"success": True, "message": ""}
     except:
         print(f"Failed to add listing: {listing}.")
@@ -153,9 +153,9 @@ async def mark_listings_dead(listing_ids: Annotated[list[int], Body()]) -> None:
     for id_ in listing_ids:
         try:
             listing: models.Listing = data_service.get_listing_from_id(id_)
-            logger.logprint(f"Marking listing dead: {listing}")
+            logger.logprint(f"Marking listing dead: {listing}", "DEBUG")
             if data_service.is_pinned_listing(id_):
-                logger.logprint(f"Pinned listing marked as dead: {listing}")
+                logger.logprint(f"Pinned listing marked as dead: {listing}", "DEBUG")
         except Exception as e:
             logger.exception(f"Error loading listing with id `{id_}`.")
             print(e)
@@ -170,7 +170,7 @@ async def resurrect_listings(listing_ids: Annotated[list[int], Body()]) -> None:
             listing: models.Listing = data_service.get_listing_from_id(id_)
             logger.logprint(f"Resurrecting listing: {listing}")
             if data_service.is_pinned_listing(id_):
-                logger.logprint(f"Pinned listing resurrected: {listing}")
+                logger.logprint(f"Pinned listing resurrected: {listing}", "DEBUG")
         except Exception as e:
             logger.exception(f"Error loading listing with id `{id_}`.")
             print(e)
