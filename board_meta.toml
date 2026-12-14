@@ -81,7 +81,7 @@ boards = [
 "ashby" = 'http(?:s)?://jobs\.ashbyhq\.com/[a-zA-Z0-9_%\.-]+'
 "ultipro" = 'http(?:s)?://recruiting[2]?\.ultipro.com/[A-Z0-9]+'
 "icims" = 'http(?:s)?://[a-zA-Z0-9-_]+\.icims\.com[/jobs]?'
-"myworkday" = '(http(?:s)?://(?:[A-Za-z0-9_-]+\.)?wd[0-9]+\.myworkday(?:jobs|site)\.com/[A-Za-z0-9_/-]+?)(?=/jobs?|/page|/introduceYourself|/login|\Z)'
+"myworkday" = '(http(?:s)?://(?:[A-Za-z0-9_-]+\.)?wd[0-9]+\.myworkday(?:jobs|site)\.com/[A-Za-z0-9_/-]+?)(?=/jobs?|/page|/introduceYourself|/login|/details|/userHome|\Z)'
 "smartrecruiter" = 'http(?:s)?://careers\.smartrecruiters\.com/[a-zA-Z0-9_-]+'
 "greenhouse" = 'http(?:s)?://(?:job-)?boards\.(?:eu\.)?greenhouse\.io/(?:embed/job_board(?:/js)?\?for=)?[^/?#&\s]+'
 "paylocity" = 'http(?:s)?://recruiting\.paylocity\.com/[r|R]ecruiting/[j|J]obs/[a|A]ll/[a-zA-Z0-9-]+'

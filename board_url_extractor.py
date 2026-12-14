@@ -12,7 +12,7 @@ from board_detector import BoardDetector
 from board_meta import BoardMeta
 
 
-class BoardUrlExtractor(abc.ABC):
+class UrlExtractor(abc.ABC):
     @abc.abstractmethod
     def _extract(self, url: str) -> str | None:
         """
@@ -54,7 +54,7 @@ class BoardUrlExtractor(abc.ABC):
         )
 
 
-class RegexBoardUrlExtractor(BoardUrlExtractor, abc.ABC):
+class RegexBoardUrlExtractor(UrlExtractor, abc.ABC):
     @property
     def _ats_name(self) -> str:
         """
@@ -114,7 +114,7 @@ class IcimsUrlExtractor(RegexBoardUrlExtractor):
         return "jobs/search"
 
 
-class TaleoUrlExtractor(BoardUrlExtractor):
+class TaleoUrlExtractor(UrlExtractor):
     @override
     def _extract(self, url: str) -> str | None:
         if "taleo.net" not in url:
@@ -133,7 +133,7 @@ class MyWorkDayUrlExtractor(RegexBoardUrlExtractor):
         return super()._extract(url)
 
 
-class WorkForceNowUrlExtractor(BoardUrlExtractor):
+class WorkForceNowUrlExtractor(UrlExtractor):
     # TODO Possibly convert to regex so it could match out of larger text?
     # Would have to figure out how to handle 'cid' not being guaranteed to be the first query param
     @override
@@ -218,15 +218,18 @@ class GemUrlExtractor(RegexBoardUrlExtractor): ...
 class KulaUrlExtractor(RegexBoardUrlExtractor): ...
 
 
-class UrlExtractorFactory:
-    @staticmethod
-    def _get_extractor_mapping() -> dict[str, type[BoardUrlExtractor]]:
+class AtsUrlExtractor:
+    def __init__(self) -> None:
+        self._extractors: dict[str, UrlExtractor] = self._get_extractor_mapping()
+        self._board_detector: BoardDetector = BoardDetector()
+
+    def _get_extractor_mapping(self) -> dict[str, UrlExtractor]:
         """
         Builds a map between ats names and `UrlExtractor` subclasses.
 
         Returns
         -------
-        dict[str, type[BoardUrlExtractor]]
+        dict[str, type[UrlExtractor]]
             _description_
         """
         path: Path = Path(__file__)
@@ -234,34 +237,18 @@ class UrlExtractorFactory:
             path.stem, str(path)
         ).load_module()
         boards: list[str] = BoardMeta.load().boards
-        mapping: dict[str, type[BoardUrlExtractor]] = {}
+        mapping: dict[str, UrlExtractor] = {}
         for obj_name in dir(module):
             name: str = obj_name.lower()
             for board in boards:
                 if board in name:
-                    mapping[board] = getattr(module, obj_name)
+                    mapping[board] = getattr(module, obj_name)()
                     break
         return mapping
 
-    @classmethod
-    def get_extractor(cls, ats: str) -> BoardUrlExtractor | None:
-        extractors: dict[str, type[BoardUrlExtractor]] = cls._get_extractor_mapping()
-        return extractors[ats]() if ats in extractors else None
-
-
-def extract_board_url(url: str) -> str | None:
-    ats: str | None = BoardDetector().get_board_type_from_text(url)
-    # TODO get rid of this
-    # the problem is the board detector (using board_meta.url_chunks) distinguishes "greenhouse" from "greenhouse_embed"
-    # but board_meta.boards only has "greenhouse" as a board, so UrlExtractorFactor.get_extractor
-    # (using board_meta.boards) returns None.
-    # quick scan looks like "greenhouse_embed" is only used explicitly in helpers.py and jobglob.py
-    # where it's checked for and converted to "greenhouse" like below.
-    # Removing it might have side effects on BoardScraper.board_stubs where board_meta.url_chunks is used.
-    ats = "greenhouse" if ats == "greenhouse_embed" else ats
-    if not ats:
-        return None
-    extractor: BoardUrlExtractor | None = UrlExtractorFactory.get_extractor(ats)
-    if not extractor:
-        return None
-    return extractor.extract(url)
+    def extract(self, url: str) -> str | None:
+        ats: str | None = self._board_detector.get_board_type_from_text(url)
+        ats = "greenhouse" if ats == "greenhouse_embed" else ats
+        if not ats or ats not in self._extractors:
+            return None
+        return self._extractors[ats].extract(url)
