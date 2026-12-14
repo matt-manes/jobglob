@@ -1067,7 +1067,9 @@ class WorkforcenowGruel(JobGruel):
                 listing.url = f"{self.board.url}&jobId={ext_id}"
         listing.position = item["requisitionTitle"]
         listing.location = " | ".join(
-            loc["nameCode"]["shortName"] for loc in item["requisitionLocations"]
+            loc["nameCode"]["shortName"]
+            for loc in item["requisitionLocations"]
+            if "shortName" in loc["nameCode"]
         )
         return listing
 
