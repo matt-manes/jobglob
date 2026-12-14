@@ -9,6 +9,7 @@ from pathier import Pathier
 from rich import print
 from typing_extensions import override
 
+import bing_search
 import board_detector
 import company_crawler
 import data_service_factory
@@ -244,6 +245,17 @@ class JobShell(DBShell):
         with JobBased(self.dbpath) as db:
             for id_ in listing_ids.split():
                 db.reset_alive_status(int(id_))
+
+    def do_search_bing(self, query: str) -> None:
+        """
+        Search Bing for the given query.
+
+        Parameters
+        ----------
+        query : str
+        """
+        results: list[str] = bing_search.search(query)
+        self.console.print_json(data=results)
 
     @argshell.with_parser(shellparsers.get_toggle_scraper_parser)
     def do_toggle_scraper(self, args: argshell.Namespace):
