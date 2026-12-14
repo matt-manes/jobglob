@@ -946,7 +946,8 @@ class IcimsGruel(JobGruel):
     def _get_num_pages(self, soup: BeautifulSoup) -> int:
         paging_div: Tag | None = soup.find("div", class_="iCIMS_Paging text-center")
         if not paging_div:
-            raise exceptions.CouldNotFindTagException("Could not find paging div")
+            self.logger.info("Could not find paging div")
+            return 1
         children: list[Tag] = [
             child for child in paging_div.children if isinstance(child, Tag)
         ]
