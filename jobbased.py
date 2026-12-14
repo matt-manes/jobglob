@@ -84,7 +84,7 @@ class JobBased(Databased):
 
     def add_company(self, name: str):
         """Adds `name` to `companies` table."""
-        if name not in self.get_company_names():
+        if not self.count("companies", where=f"name LIKE '{name}'"):
             self.insert("companies", ("name", "date_added"), [(name, datetime.now())])
 
     def add_listing(self, listing: models.Listing):

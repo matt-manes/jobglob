@@ -12,3 +12,4 @@ open-roles
 current-openings
 hiring
 apply
+about

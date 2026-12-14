@@ -76,3 +76,28 @@ boards = [
 "gem" = "https://jobs.gem.com/$company"
 "hibob" = "https://$company.careers.hibob.com/jobs"
 "kula" = "https://careers.kula.ai/$company"
+
+[url_regexes]
+"ashby" = 'http(?:s)?://jobs\.ashbyhq\.com/[a-zA-Z0-9_%\.-]+'
+"ultipro" = 'http(?:s)?://recruiting[2]?\.ultipro.com/[A-Z0-9]+'
+"icims" = 'http(?:s)?://[a-zA-Z0-9-_]+\.icims\.com[/jobs]?'
+"myworkday" = '(http(?:s)?://(?:[A-Za-z0-9_-]+\.)?wd[0-9]+\.myworkday(?:jobs|site)\.com/[A-Za-z0-9_/-]+?)(?=/jobs?|/page|/introduceYourself|/login|\Z)'
+"smartrecruiter" = 'http(?:s)?://careers\.smartrecruiters\.com/[a-zA-Z0-9_-]+'
+"greenhouse" = 'http(?:s)?://(?:job-)?boards\.(?:eu\.)?greenhouse\.io/(?:embed/job_board(?:/js)?\?for=)?[^/?#&\s]+'
+"paylocity" = 'http(?:s)?://recruiting\.paylocity\.com/[r|R]ecruiting/[j|J]obs/[a|A]ll/[a-zA-Z0-9-]+'
+"lever" = 'http(?:s)?://jobs\.lever\.co/[a-zA-Z0-9_-]+'
+"bamboo" = 'http(?:s)?://[a-zA-Z0-9_-]+\.bamboohr\.com/careers'
+"workable" = 'http(?:s)?://apply\.workable\.com/[a-zA-Z0-9_-]+'
+"easyapply" = 'http(?:s)?://[a-zA-Z0-9_-]+\.easyapply\.co'
+"jobvite" = 'http(?:s)?://jobs\.jobvite\.com/(?:careers/)?[a-zA-Z0-9_-]+'
+"applytojob" = 'http(?:s)?://[a-zA-Z0-9_-]+\.applytojob\.com'
+"recruitee" = 'http(?:s)?://[a-zA-Z0-9_-]+\.recruitee\.com(?:/vacancies)?'
+"breezy" = 'http(?:s)?://[a-zA-Z0-9_-]+\.breezy\.hr'
+"teamtailor" = 'http(?:s)?://[a-zA-Z0-9_\.-]+\.teamtailor\.com'
+"paycom" = 'http(?:s)?://[a-zA-Z0-9_\.-]+\.paycomonline\.net/v4/ats/[a-z_-]+\.php(?:/)?(?:jobs[/]?\?clientkey=[a-zA-Z0-9]+|portal/[a-zA-Z0-9]+/career-page|\?clientkey=[a-zA-Z0-9]+)'
+"dover" = 'http(?:s)?://app\.dover\.io/[a-zA-Z0-9_-]+/careers/[a-zA-Z0-9-]+'
+"rippling" = 'http(?:s)?://ats\.rippling\.com/[a-zA-Z0-9_-]+'
+"applicantpool" = 'http(?:s)?://[a-zA-Z0-9_-]+\.applicantpool\.com'
+"hibob" = 'http(?:s)?://[a-zA-Z0-9_-]+\.careers\.hibob\.com'
+"gem" = 'http(?:s)?://jobs\.gem\.com/[a-zA-Z0-9_-]+'
+"kula" = 'http(?:s)?://careers\.kula\.ai/[a-zA-Z0-9_-]+'

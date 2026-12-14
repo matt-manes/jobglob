@@ -13,6 +13,7 @@ class BoardMeta:
     boards: list[str]
     url_chunks: dict[str, str]
     url_templates: dict[str, str]
+    url_regexes: dict[str, str]
 
     @classmethod
     def load(cls) -> Self:
