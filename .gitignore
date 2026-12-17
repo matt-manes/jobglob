@@ -1,20 +1,16 @@
-*.db
-*.log
-*.json
-*scratch*
-*.txt
-!requirements.txt
-!careers_page_stubs.txt
-migrate.py
-__pycache__
-.vscode
-lastcheck.toml
-*.temp
-peruse_filters.toml
-add_to_bulk_add_list.py
-condense_stillhiring.py
-bulk_extract.py
-dbmigrate.py
-techjobsforgood_company_list.py
-bulk_add_scrapable_boards.py
-*.xml
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+.coverage
+*.bat
+.ruff_cache
+.pytest_cache
+htmlcov
