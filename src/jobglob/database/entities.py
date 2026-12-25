@@ -1,4 +1,6 @@
+from abc import abstractmethod
 from datetime import datetime
+from typing import TypeVar, override
 
 from pydantic import AnyHttpUrl
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String
@@ -8,9 +10,14 @@ from jobglob.models.board import StoredBoard
 from jobglob.models.company import StoredCompany
 from jobglob.models.listing import StoredListing
 
+T = TypeVar("T")
+
 
 class Base(DeclarativeBase):
     """Base class for SQLAlchemy table mappings."""
+
+    @abstractmethod
+    def to_model(self: T) -> T: ...
 
 
 class CompanyRecord(Base):
@@ -21,6 +28,7 @@ class CompanyRecord(Base):
     date_added: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     website: Mapped[str | None] = mapped_column(String, nullable=True)
 
+    @override
     def to_model(self) -> StoredCompany:
         return StoredCompany.model_validate(
             {
@@ -42,6 +50,7 @@ class BoardRecord(Base):
     company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"))
     company: Mapped[CompanyRecord] = relationship()
 
+    @override
     def to_model(self) -> StoredBoard:
         return StoredBoard(
             id=self.id,
@@ -65,6 +74,7 @@ class ListingRecord(Base):
     company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"))
     company: Mapped[CompanyRecord] = relationship()
 
+    @override
     def to_model(self) -> StoredListing:
         return StoredListing(
             id=self.id,
