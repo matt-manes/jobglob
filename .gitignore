@@ -17,3 +17,4 @@ htmlcov
 data/
 *.sqlite3
 *.env*
+logs
