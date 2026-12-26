@@ -18,6 +18,7 @@ dependencies = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
     "sqlalchemy>=2.1.10",
+    "yarl>=1.25.1",
 ]
 
 [project.scripts]

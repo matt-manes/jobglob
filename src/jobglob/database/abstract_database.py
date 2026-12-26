@@ -3,7 +3,7 @@ from abc import ABC, abstractmethod
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from jobglob.database.entities import Base
+from jobglob.repositories.entities import Base
 
 
 class AbstractDatabase(ABC):

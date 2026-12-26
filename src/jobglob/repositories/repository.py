@@ -1,0 +1,98 @@
+from datetime import datetime
+
+from pydantic import AnyHttpUrl
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from jobglob.database.abstract_database import AbstractDatabase
+from jobglob.logging import logger
+from jobglob.models.board import Board, StoredBoard
+from jobglob.models.company import Company, StoredCompany
+from jobglob.repositories.entities import BoardRecord, CompanyRecord
+
+
+class Repository:
+    def __init__(self, database: AbstractDatabase) -> None:
+        self._database: AbstractDatabase = database
+
+    def add_company(self, company: Company) -> StoredCompany:
+        with self._database.session_factory.begin() as session:
+            logger.debug(f"Adding company '{company.name}' to the database.")
+            record: CompanyRecord = CompanyRecord(
+                name=company.name,
+                website=str(company.website),
+                date_added=datetime.now(),
+            )
+            session.add(record)
+            try:
+                session.flush()
+            except IntegrityError:
+                logger.error(f"Company '{company.name}' already exists.")
+                raise
+            except Exception:
+                logger.exception("Unknown error when flushing database.")
+                raise
+            else:
+                logger.debug(f"Company '{company.name}' successfully saved.")
+            return record.to_model()
+
+    def get_company_by_name(self, name: str) -> StoredCompany:
+        with self._database.session_factory.begin() as session:
+            record: CompanyRecord | None = session.scalar(
+                select(CompanyRecord).where(CompanyRecord.name == name)
+            )
+            if not record:
+                raise LookupError(f"No company with name '{name}'.")
+            return record.to_model()
+
+    def company_exists(self, name: str) -> bool:
+        try:
+            self.get_company_by_name(name)
+            return True
+        except LookupError:
+            return False
+
+    def get_board_by_url(self, url: str | AnyHttpUrl) -> StoredBoard:
+        with self._database.session_factory.begin() as session:
+            record: BoardRecord | None = session.scalar(
+                select(BoardRecord).where(BoardRecord.url == str(url))
+            )
+            if not record:
+                raise LookupError(f"No board with url `{url}`.")
+            return record.to_model()
+
+    def board_url_exists(self, url: str | AnyHttpUrl) -> bool:
+        try:
+            self.get_board_by_url(url)
+            return True
+        except LookupError:
+            return False
+
+    def add_board(self, board: Board, company: Company) -> StoredBoard:
+        stored_company: StoredCompany = (
+            self.get_company_by_name(company.name)
+            if self.company_exists(company.name)
+            else self.add_company(company)
+        )
+        with self._database.session_factory.begin() as session:
+            logger.debug(
+                f"Adding board `{board.url}` for company '{stored_company.name}'."
+            )
+            record: BoardRecord = BoardRecord(
+                url=board.url.unicode_string(),
+                active=True,
+                date_added=datetime.now(),
+                company_id=stored_company.id,
+            )
+            session.add(record)
+            try:
+                session.flush()
+            except IntegrityError:
+                logger.error(f"Board '{board.url}' already exists.")
+                raise
+            except Exception:
+                logger.exception("Unknown error when flushing database.")
+                raise
+            else:
+                logger.debug(f"Board '{board.url}' successfully saved.")
+            return record.to_model()
