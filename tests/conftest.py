@@ -7,6 +7,7 @@ from jobglob.database.sqlite_database import SqliteDatabase
 from jobglob.logging import logger
 from jobglob.models.board import Board
 from jobglob.models.company import Company, StoredCompany
+from jobglob.models.listing import Listing
 from jobglob.repositories.repository import Repository
 
 
@@ -32,3 +33,18 @@ def repository() -> Repository:
 
 def pytest_sessionstart(session: pytest.Session) -> None:
     logger.disable("jobglob")
+
+
+@pytest.fixture
+def listing_url() -> AnyHttpUrl:
+    return AnyHttpUrl("https://someats.com/somecompany/job/1")
+
+
+@pytest.fixture
+def listing(listing_url: AnyHttpUrl, stored_company: StoredCompany) -> Listing:
+    return Listing(
+        url=listing_url,
+        company=stored_company,
+        position="Some position",
+        location="Remote",
+    )

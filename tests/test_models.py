@@ -6,8 +6,10 @@ from jobglob.models.company import StoredCompany
 from jobglob.models.listing import Listing
 
 
-def test_listing_prune_strings_when_none(stored_company: StoredCompany) -> None:
-    listing: Listing = Listing(company=stored_company)
+def test_listing_prune_strings_when_none(
+    listing_url: AnyHttpUrl, stored_company: StoredCompany
+) -> None:
+    listing: Listing = Listing(url=listing_url, company=stored_company)
     # all strings are `None` so calling `prune_strings` should complete
     # without throwing an exception or modifying values
     listing.prune_strings()
@@ -15,8 +17,10 @@ def test_listing_prune_strings_when_none(stored_company: StoredCompany) -> None:
     assert listing.location is None
 
 
-def test_listing_prune_strings(stored_company: StoredCompany) -> None:
-    listing: Listing = Listing(company=stored_company)
+def test_listing_prune_strings(
+    listing_url: AnyHttpUrl, stored_company: StoredCompany
+) -> None:
+    listing: Listing = Listing(url=listing_url, company=stored_company)
     listing.position = "Head    of\n\n \n snacks"
     listing.prune_strings()
     assert listing.position == "Head of snacks"
@@ -27,8 +31,10 @@ def test_listing_prune_strings(stored_company: StoredCompany) -> None:
     assert listing.location == "anywhere, anytown"
 
 
-def test_listing_assignment_validation(stored_company: StoredCompany) -> None:
-    listing: Listing = Listing(company=stored_company)
+def test_listing_assignment_validation(
+    listing_url: AnyHttpUrl, stored_company: StoredCompany
+) -> None:
+    listing: Listing = Listing(url=listing_url, company=stored_company)
     with pytest.raises(ValidationError):
         listing.url = AnyHttpUrl("hp://website")
 

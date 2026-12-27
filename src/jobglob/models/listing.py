@@ -11,9 +11,9 @@ class Listing(BaseModel):
         url_preserve_empty_path=True,
         validate_assignment=True,
     )
+    url: AnyHttpUrl
     position: str | None = None
     location: str | None = None
-    url: AnyHttpUrl | None = None
     alive: bool = True
     company: StoredCompany
 
@@ -29,17 +29,17 @@ class Listing(BaseModel):
 
 class StoredListing(Listing):
     id: PositiveInt
-    date_added: datetime = datetime.now()
+    date_added: datetime
     date_removed: datetime | None = None
 
 
 class Application(BaseModel):
     listing: StoredListing
     id: PositiveInt
-    date_added: datetime = datetime.now()
+    date_added: datetime
 
 
 class Rejection(BaseModel):
     application: Application
     id: PositiveInt
-    date_added: datetime = datetime.now()
+    date_added: datetime
